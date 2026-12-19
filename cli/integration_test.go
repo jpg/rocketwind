@@ -90,6 +90,17 @@ type integrationProcess struct {
 }
 
 func replayIntegration(t *testing.T, fixture integrationFixture) {
+	// scripts/capture-cli-integration.mjs packs Tailwind's source stylesheets,
+	// whose index imports the individual files instead of bundling them.
+	stylesheets := map[string]rocketwind.Stylesheet{
+		"tailwindcss": {
+			Path: "rocketwind:tailwindcss/index.css", Base: "rocketwind:tailwindcss",
+			Content: `@layer theme, base, components, utilities;
+@import 'tailwindcss/theme' layer(theme);
+@import 'tailwindcss/preflight' layer(base);
+@import 'tailwindcss/utilities' layer(utilities);`,
+		},
+	}
 	root := t.TempDir()
 	var process *integrationProcess
 	reads := map[string]string{}
@@ -222,7 +233,7 @@ func replayIntegration(t *testing.T, fixture integrationFixture) {
 			p := &integrationProcess{done: make(chan int, 1)}
 			ctx, cancel := context.WithCancel(context.Background())
 			p.cancel = cancel
-			options := Options{Stdin: strings.NewReader(input), Stdout: &p.stdout, Stderr: &p.stderr, ResolveModule: integrationModules(fixture.Name, &p.stderr)}
+			options := Options{Stdin: strings.NewReader(input), Stdout: &p.stdout, Stderr: &p.stderr, ResolveModule: integrationModules(fixture.Name, &p.stderr), Stylesheets: stylesheets}
 			if action.Kind == "spawn" {
 				pipeR, pipeW := io.Pipe()
 				options.Stdin = pipeR
