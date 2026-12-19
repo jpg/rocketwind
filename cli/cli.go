@@ -28,6 +28,8 @@ type Options struct {
 	// Report absolute dependency filenames for watch mode. Returning nil, nil
 	// falls back to Modules, built-in plugins and JSON files.
 	ResolveModule func(id, base, kind string, dependency func(string)) (*rocketwind.Module, error)
+	// Stylesheets supplies named imports before built-in or disk resolution.
+	Stylesheets map[string]rocketwind.Stylesheet
 }
 
 type flags struct {
@@ -289,7 +291,7 @@ func build(ctx context.Context, f flags, options Options) error {
 		if from == "" || from == "-" {
 			from = "<stdin>"
 		}
-		compiled, err := rocketwind.Compile(text, rocketwind.Config{Compatibility: f.compatibility, From: from, Base: entryBase, LoadStylesheet: fs.LoadStylesheet, LoadModule: loadModule, ExistingClasses: classes})
+		compiled, err := rocketwind.Compile(text, rocketwind.Config{Compatibility: f.compatibility, From: from, Base: entryBase, LoadStylesheet: options.stylesheetLoader(fs), LoadModule: loadModule, ExistingClasses: classes})
 		if err != nil {
 			return err
 		}
